@@ -62,8 +62,8 @@ export default function ForgotPassword() {
         disabled={busy || !isSupabaseConfigured}
       />
       <Text style={styles.body}>
-        If you signed up with Google or Facebook, there is no password to reset here — use your Google or
-        Facebook account recovery instead.
+        If you signed up with Google, there is no password to reset here — use your Google account
+        recovery instead.
       </Text>
       <View style={styles.linkRow}>
         <Link href="/sign-in">

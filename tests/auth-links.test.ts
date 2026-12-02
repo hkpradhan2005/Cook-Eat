@@ -40,6 +40,29 @@ describe('native callbacks', () => {
     expect((await receive(callback + tokens)).recovery).toBe(true);
     expect(setter).toHaveBeenCalledTimes(2);
   });
+  it('re-validates a callback delivered again after the first settles', async () => {
+    // A consumed single-use link must not keep reporting success: once
+    // the first delivery has settled, a second delivery re-validates
+    // instead of returning the cached success (see issue #21).
+    const setter = vi.fn().mockResolvedValue({ error: null });
+    const receive = createAuthLinkHandler(setter, [callback]);
+    const first = await receive(callback + tokens);
+    expect(first).toEqual({ recovery: true, handled: true, error: null });
+    expect(setter).toHaveBeenCalledTimes(1);
+    const second = await receive(callback + tokens);
+    expect(second).toEqual({ recovery: true, handled: true, error: null });
+    expect(setter).toHaveBeenCalledTimes(2);
+  });
+  it('returns a clear error for a code-based (PKCE) callback instead of treating it as implicit', async () => {
+    // The client pins the implicit flow (see src/lib/supabase.ts), so a
+    // ?code= callback is a flow mismatch, not an incomplete response
+    // (see issue #18).
+    const setter = vi.fn();
+    const result = await createAuthLinkHandler(setter, [callback])(callback + '?code=abc123');
+    expect(result.handled).toBe(true);
+    expect(result.error).toMatch(/code-based flow/);
+    expect(setter).not.toHaveBeenCalled();
+  });
   it('normal sign-in does not enter recovery' , async () => {
     expect((await createAuthLinkHandler(vi.fn().mockResolvedValue({ error: null }), [callback])(callback + tokens.replace('type=recovery', 'type=signup'))).recovery).toBe(false);
   });

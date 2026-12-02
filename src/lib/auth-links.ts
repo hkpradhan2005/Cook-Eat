@@ -4,6 +4,7 @@
 export type CallbackResult = { recovery: boolean; handled: boolean; error: string | null };
 type SessionSetter = (tokens: { access_token: string; refresh_token: string }) => Promise<{ error: unknown }>;
 const invalid = 'That sign-in link is invalid or has expired. Request a new link and try again.';
+const codeFlow = 'That sign-in link uses a code-based flow. Please try signing in again.';
 
 export function createAuthLinkHandler(setSession: SessionSetter, allowedUrls: string[]) {
   let lastUrl = '';
@@ -24,6 +25,14 @@ export function createAuthLinkHandler(setSession: SessionSetter, allowedUrls: st
         if (params.has('error') || params.has('error_code') || parsed.searchParams.has('error')) {
           return { recovery: false, handled: true, error: invalid };
         }
+        // A ?code= callback is a PKCE response, which this handler does
+        // not consume (the client pins the implicit flow — see
+        // src/lib/supabase.ts). Fail with a clear error instead of the
+        // misleading "incomplete response" the caller would otherwise
+        // produce (see issue #18).
+        if (parsed.searchParams.has('code')) {
+          return { recovery: false, handled: true, error: codeFlow };
+        }
         const access_token = params.get('access_token');
         const refresh_token = params.get('refresh_token');
         if (!access_token || !refresh_token) {
@@ -36,9 +45,13 @@ export function createAuthLinkHandler(setSession: SessionSetter, allowedUrls: st
       }
     })();
     const request = lastRequest;
-    // A transport failure must not permanently poison retries of the same link.
-    void request.then((result) => {
-      if (result.error && lastRequest === request) {
+    // Clear the cache once the request settles: concurrent duplicate
+    // deliveries still share the one in-flight request, but a later
+    // delivery of the same URL re-validates instead of returning a stale
+    // cached success (a consumed single-use link must not keep reporting
+    // success after sign-out — see issue #21).
+    void request.then(() => {
+      if (lastRequest === request) {
         lastUrl = '';
         lastRequest = undefined;
       }

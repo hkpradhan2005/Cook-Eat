@@ -34,6 +34,22 @@ describe('provider sign-in', () => {
     expect((await signInWithProvider('google')).error).toMatch(/cancelled/);
     expect(mocks.complete).not.toHaveBeenCalled();
   });
+  it('returns a friendly error when the system browser cannot be opened', async () => {
+    mocks.auth.signInWithOAuth.mockResolvedValue({ data: { url: 'https://provider.example' }, error: null });
+    mocks.browser.mockRejectedValue(new Error('No browser available'));
+    expect((await signInWithProvider('google')).error).toMatch(/Unable to complete sign-in/);
+  });
+  it('returns a friendly error when the callback cannot be completed', async () => {
+    mocks.auth.signInWithOAuth.mockResolvedValue({ data: { url: 'https://provider.example' }, error: null });
+    mocks.browser.mockResolvedValue({ type: 'success', url: 'cookeat:///profile#tokens' });
+    mocks.complete.mockRejectedValue(new Error('Failed to fetch'));
+    expect((await signInWithProvider('google')).error).toMatch(/connection/);
+  });
+  it('reports a missing OAuth URL without opening the browser', async () => {
+    mocks.auth.signInWithOAuth.mockResolvedValue({ data: {}, error: null });
+    expect((await signInWithProvider('google')).error).toMatch(/Could not start Google sign-in/);
+    expect(mocks.browser).not.toHaveBeenCalled();
+  });
   it('keeps Facebook on hold without making a request', async () => {
     expect((await signInWithProvider('facebook')).error).toMatch(/on hold/);
     expect(mocks.auth.signInWithOAuth).not.toHaveBeenCalled();
@@ -64,6 +80,22 @@ describe('failure recovery', () => {
     expect(friendlyError(new Error('User already registered'))).not.toMatch(/already exists/);
     expect(friendlyError(new Error('private internal details'))).not.toContain('private');
     expect(friendlyError(new Error('email rate limit exceeded'))).toMatch(/wait/);
+  });
+  it('returns the same result for an already-registered address as for a new one', async () => {
+    // The sign-up screen only branches on error and session: both cases
+    // must produce the identical confirmation notice, so the two
+    // outcomes are indistinguishable to the caller (see issue #17).
+    mocks.auth.signUp
+      .mockResolvedValueOnce({ data: null, error: new Error('User already registered') })
+      .mockResolvedValueOnce({ data: { user: { id: 'u1' }, session: null }, error: null });
+    const registered = await signUp('a@example.com', 'password');
+    const fresh = await signUp('b@example.com', 'password');
+    expect(registered.error).toBeNull();
+    expect(registered.data?.session).toBeNull();
+    expect(fresh.error).toBeNull();
+    expect(fresh.data?.session).toBeNull();
+    expect(registered.error).toBe(fresh.error);
+    expect(registered.data?.session).toBe(fresh.data?.session);
   });
   it('normalises email and uses the recovery callback', async () => {
     mocks.auth.resetPasswordForEmail.mockResolvedValue({ error: null });

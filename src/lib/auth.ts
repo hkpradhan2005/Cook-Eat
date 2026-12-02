@@ -62,6 +62,15 @@ function notConfigured<T>(): AuthResult<T> {
   };
 }
 
+// An already-registered address must be indistinguishable from a new
+// registration: the caller shows the same confirmation notice either way,
+// so the sign-up screen cannot be used to probe which addresses have
+// accounts (see issue #17).
+function isAlreadyRegistered(error: unknown): boolean {
+  const lower = messageOf(error).toLowerCase();
+  return lower.includes('user already registered') || lower.includes('user already exists');
+}
+
 export async function signUp(email: string, password: string): Promise<AuthResult<SessionInfo>> {
   if (!isSupabaseConfigured) return notConfigured();
   try {
@@ -70,9 +79,13 @@ export async function signUp(email: string, password: string): Promise<AuthResul
       password,
       options: { emailRedirectTo: Linking.createURL('/profile') },
     });
-    if (error) return { data: null, error: friendlyError(error) };
+    if (error) {
+      if (isAlreadyRegistered(error)) return { data: { user: null, session: null }, error: null };
+      return { data: null, error: friendlyError(error) };
+    }
     return { data: { user: data.user, session: data.session }, error: null };
   } catch (error) {
+    if (isAlreadyRegistered(error)) return { data: { user: null, session: null }, error: null };
     return { data: null, error: friendlyError(error) };
   }
 }

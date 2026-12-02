@@ -1,7 +1,7 @@
 # Cook & Eat — Phase 1 setup checklist
 
 Phase 1 (app 2.x) is the basic app with sign-in only: sign up, login, forgot username and forgot password
-(email, Google and Facebook). The code has automated regression coverage; the Phase 1 pilot is NOT yet approved. See docs/PHASE1_REVIEW.md for the current evidence and blockers. The steps below are the ones only the owner can
+(email and Google; Facebook on hold). The code has automated regression coverage; the Phase 1 pilot is NOT yet approved. See docs/PHASE1_REVIEW.md for the current evidence and blockers. The steps below are the ones only the owner can
 do, because each one needs his own accounts. Nothing here costs money — every service is on its free tier.
 
 ## 0. On this machine
@@ -120,6 +120,8 @@ pull request to `main`. The workflow is already committed. Automated regression 
 ## Redirects and session handling
 
 Allow the exact URLs generated for `/profile` and `/reset-password` by each test/deployment environment in Supabase Authentication URL Configuration. The historical localhost root entry alone is not evidence that nested routes are allowlisted. Use explicit production URLs, not broad wildcard production origins. Cloudflare Pages must serve the SPA fallback for direct navigation to these routes.
+
+Accepted exception (December 2026): the live project carries the broad `cookeat://**` allowlist entry (see §1). The `cookeat` scheme is owned by this app (registered in `app.json` and the native manifests), so the wildcard can only ever redirect back into this app — it cannot send a callback to another app. The app only ever uses two exact URLs under that scheme, `cookeat:///profile` and `cookeat:///reset-password`; replacing the wildcard with those two entries is the tighter alternative.
 
 Native login now opens the system auth browser and consumes the returned implicit-flow tokens. Native callbacks accept only the configured profile/reset paths and are deduplicated. Web sessions continue to use Supabase's URL detection. Do not log callback URLs, tokens or passwords. Native token refresh follows app foreground/background state. Live expiry/single-use and Android callback behaviour still need verification.
 

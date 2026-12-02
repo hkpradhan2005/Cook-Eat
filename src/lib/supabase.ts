@@ -32,6 +32,11 @@ export const supabase: SupabaseClient = createClient(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: Platform.OS === 'web',
+      // The native callback handler (src/lib/auth-links.ts) consumes
+      // implicit-flow fragment tokens only; it has no ?code= handling.
+      // Pin the flow so a future supabase-js default change cannot
+      // silently break native sign-in (see issue #18).
+      flowType: 'implicit',
     },
   },
 );

@@ -7,7 +7,7 @@
 ## What Cook & Eat collects
 
 - **Account details (Phase 1):** the email address you sign up with, and whether you signed in with
-  email, Google or Facebook. No password is ever stored by Cook & Eat — passwords are handled by the
+  email or Google (Facebook sign-in is deferred — see SETUP.md). No password is ever stored by Cook & Eat — passwords are handled by the
   sign-in provider.
 - **Later features (not in Phase 1):** recipes, pantry stock, meal decisions and cooking records you
   enter, and family group memberships. These are collected only when those features exist.
