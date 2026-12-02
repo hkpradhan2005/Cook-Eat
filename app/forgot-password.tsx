@@ -36,7 +36,7 @@ export default function ForgotPassword() {
       {!isSupabaseConfigured ? (
         <Notice
           kind="info"
-          message="Password reset is not set up yet — the Supabase project has not been created. See SETUP.md in the repository."
+          message="Password reset is not set up yet — please try again later."
         />
       ) : null}
       {sent ? (

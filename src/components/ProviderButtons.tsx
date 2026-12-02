@@ -28,11 +28,7 @@ export function ProviderButtons({ disabled }: { disabled?: boolean }) {
         onPress={() => void handlePress('google')}
         disabled={disabled || busy !== null}
       />
-      <SecondaryButton
-        title={busy === 'facebook' ? 'Opening Facebook…' : 'Continue with Facebook'}
-        onPress={() => void handlePress('facebook')}
-        disabled={disabled || busy !== null}
-      />
+
     </View>
   );
 }

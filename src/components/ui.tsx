@@ -202,7 +202,7 @@ export function Field({ label, style, ...props }: { label: string; style?: Style
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput style={[styles.input, style]} placeholderTextColor="#888888" {...props} />
+      <TextInput accessibilityLabel={label} style={[styles.input, style]} placeholderTextColor="#888888" {...props} />
     </View>
   );
 }
@@ -219,6 +219,8 @@ export function PrimaryButton({
   return (
     <TouchableOpacity
       style={[styles.button, disabled ? styles.buttonDisabled : null]}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
       onPress={onPress}
       disabled={disabled}
     >
@@ -239,6 +241,8 @@ export function SecondaryButton({
   return (
     <TouchableOpacity
       style={[styles.secondaryButton, disabled ? styles.buttonDisabled : null]}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
       onPress={onPress}
       disabled={disabled}
     >
@@ -252,7 +256,7 @@ export function Notice({ kind, message }: { kind: 'info' | 'error' | 'success'; 
   const boxStyle: StyleProp<ViewStyle> =
     kind === 'error' ? styles.noticeError : kind === 'success' ? styles.noticeSuccess : styles.noticeInfo;
   return (
-    <View style={[styles.notice, boxStyle]}>
+    <View accessibilityLiveRegion="polite" style={[styles.notice, boxStyle]}>
       <Text style={[styles.noticeText, kind === 'error' ? styles.noticeTextError : null]}>{message}</Text>
     </View>
   );

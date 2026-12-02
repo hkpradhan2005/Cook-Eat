@@ -7,13 +7,16 @@ import { signOut } from '../src/lib/auth';
 export default function Profile() {
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   const provider =
     user && typeof user.app_metadata?.provider === 'string' ? user.app_metadata.provider : 'email';
 
   async function handleSignOut() {
     setBusy(true);
-    await signOut();
+    setError('');
+    const result = await signOut();
+    if (result.error) setError(result.error);
     setBusy(false);
     // The layout sends the user back to /sign-in.
   }
@@ -34,6 +37,7 @@ export default function Profile() {
         <Text style={styles.rowLabel}>Account ID</Text>
         <Text style={styles.rowValue}>{user?.id ? `${user.id.slice(0, 8)}…` : '—'}</Text>
       </View>
+      <Notice kind="error" message={error} />
       <PrimaryButton title={busy ? 'Signing out…' : 'Sign out'} onPress={() => void handleSignOut()} disabled={busy} />
       <Notice kind="info" message="Phase 1 — sign-in only. Cook & Eat version 2.0.0." />
       <Text style={styles.footnote}>Recipes, pantry, the wheel and family sharing come in later phases.</Text>

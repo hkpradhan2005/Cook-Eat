@@ -6,7 +6,7 @@ import { Field, Notice, PrimaryButton, Screen, styles } from '../src/components/
 import { updatePassword } from '../src/lib/auth';
 
 export default function ResetPassword() {
-  const { passwordRecovery, clearPasswordRecovery } = useAuth();
+  const { session, passwordRecovery, clearPasswordRecovery } = useAuth();
   const router = useRouter();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -34,7 +34,7 @@ export default function ResetPassword() {
     router.replace('/profile');
   }
 
-  if (!passwordRecovery) {
+  if (!passwordRecovery || !session) {
     return (
       <Screen>
         <Text style={styles.title}>Set a new password</Text>

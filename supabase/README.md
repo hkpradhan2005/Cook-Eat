@@ -1,24 +1,11 @@
 # Supabase migrations
 
-Database migrations for Cook & Eat. Phase 1 has one migration: `0001_create_profiles.sql`.
+Apply in order: `0001_create_profiles.sql`, then `0002_harden_profiles.sql`. Existing deployments with 0001 already applied need only 0002; do not replay 0001 against existing policies.
 
-## What it creates
+0001 creates profiles and triggers. 0002 permits identities without email, pins privileged function search paths, synchronises Auth email changes and restricts clients to reading their own profile. No client-editable profile fields exist yet. Anonymous clients have no profile table privileges; an authenticated account sees only its own row via RLS.
 
-- `public.profiles` — one row per account (`id`, `email`, `created_at`, `updated_at`).
-- Row-level security — a person can read and update only their own profile.
-- A trigger that creates the profile row automatically when an account is created.
-- A trigger that keeps `updated_at` current on edits.
+Use the dashboard SQL Editor or the configured Supabase CLI migration process. This review did not apply migrations to the live project.
 
-## How to apply
+`npm test` executes both SQL files against embedded PostgreSQL (PGlite), with Auth users and JWT claim functions simulated. Tests check email-less signup, per-user isolation, denied anonymous access, denied client writes, email synchronisation and deletion cascade. This is local database evidence, not a live Supabase policy test.
 
-Once the Supabase project exists (see `SETUP.md`):
-
-1. Open the Supabase dashboard → SQL Editor.
-2. Paste the contents of `supabase/migrations/0001_create_profiles.sql` and run it.
-3. Check the `profiles` table appears under Table Editor, and that RLS is enabled on it.
-
-Or, with the Supabase CLI: `supabase link --project-ref <ref>` then `supabase db push`.
-
-## Rollback
-
-If this migration ever needs reversing, drop the trigger, then the functions, then the table, in that order. No real user data exists yet in Phase 1.
+Prefer a forward correction for a failed migration. Never drop profiles or Auth records as a routine rollback. Back up and rehearse restoration with an approved dataset before relying on a recovery procedure.

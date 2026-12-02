@@ -17,7 +17,9 @@ export const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? ''
 export const isSupabaseConfigured =
   SUPABASE_URL.length > 0 &&
   SUPABASE_ANON_KEY.length > 0 &&
-  !SUPABASE_URL.includes('placeholder');
+  !SUPABASE_URL.includes('placeholder') &&
+  !SUPABASE_URL.includes('your-project-ref') &&
+  !SUPABASE_ANON_KEY.includes('your-anon-key');
 
 export const supabase: SupabaseClient = createClient(
   isSupabaseConfigured ? SUPABASE_URL : 'https://placeholder.supabase.co',
@@ -29,7 +31,7 @@ export const supabase: SupabaseClient = createClient(
       storage: Platform.OS === 'web' ? undefined : AsyncStorage,
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: true,
+      detectSessionInUrl: Platform.OS === 'web',
     },
   },
 );
