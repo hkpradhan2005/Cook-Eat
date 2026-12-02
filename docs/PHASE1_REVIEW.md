@@ -6,6 +6,14 @@ Date: 2 December 2026. Reviewed baseline: `275692e` on `main` and the v2.3 requi
 
 Code corrections and reproducible local tests are published on the `review/phase1-fixes` branch for review; they are not merged into main. An earlier branch-creation attempt returned HTTP 403. Reconnecting as the repository owner resolved access; the patch remains a historical fallback. Phase 1 is **not yet accepted end to end**. No live project settings, SQL migrations, SMTP settings, OAuth credentials or paid plans were changed during this review. Existing setup claims in v2.3 are historical reports, not new independent verification.
 
+## Publication and CI evidence
+
+- Fixes published in commit `8a0327bd3c4ac7bc15067096861077a5479d9f30`.
+- [PR #16: Phase 1 authentication fixes](https://github.com/hkpradhan2005/Cook-Eat/pull/16) is open against `main`; no merge or deployment is claimed.
+- [GitHub CI run 46882729445](https://github.com/hkpradhan2005/Cook-Eat/actions/runs/46882729445) completed successfully for that commit. It ran the regression tests, TypeScript checks and web export through `npm run check`.
+- Issues #11–#14 link to the PR and remain open until the applicable merge/deployment verification. Document issues #1, #2, #4, #7 and #10 were closed after verification against v2.3. Issues #3, #5, #6, #8, #9 and #15 remain tracked.
+- These results verify code checks only. Live email, provider login, migration application, recovery-policy enforcement and device acceptance are still pending.
+
 ## Findings and corrections
 
 | Issue | Finding | Correction / disposition |
