@@ -46,17 +46,17 @@ export default function SignUp() {
   return (
     <Screen>
       <Text style={styles.title}>Create account</Text>
-      <Text style={styles.subtitle}>One account for Cook &amp; Eat — the same account works with email, Google or Facebook.</Text>
+      <Text style={styles.subtitle}>Create your Cook &amp; Eat account with email or Google.</Text>
       {!isSupabaseConfigured ? (
         <Notice
           kind="info"
-          message="Sign-up is not set up yet — the Supabase project has not been created. See SETUP.md in the repository."
+          message="Sign-up is not set up yet — please try again later."
         />
       ) : null}
       {confirmationSent ? (
         <Notice
           kind="success"
-          message="Check your email — we sent a confirmation link. Sign in after confirming your address."
+          message="If this address can be registered, check your email for a confirmation link. Otherwise, try signing in or resetting your password."
         />
       ) : null}
       <Notice kind="error" message={error} />

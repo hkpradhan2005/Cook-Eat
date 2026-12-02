@@ -1,4 +1,7 @@
 import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+import { Platform } from 'react-native';
+import { completeNativeAuth } from './native-auth';
 import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from './supabase';
 
@@ -17,22 +20,25 @@ function messageOf(error: unknown): string {
   return String(error);
 }
 
-// Turns a Supabase error into plain words. Never reveals whether an
-// account exists for an address.
+// Use safe messages instead of leaking unknown server details. Auth endpoint
+// anti-enumeration behaviour must also be verified on the deployed backend.
 export function friendlyError(error: unknown): string | null {
   if (!error) return null;
   if (!isSupabaseConfigured) {
-    return 'Sign-in is not set up yet — the Supabase project has not been created. See SETUP.md in the repository.';
+    return 'Sign-in is not set up yet — please try again later.';
   }
   const lower = messageOf(error).toLowerCase();
   if (lower.includes('invalid login credentials')) {
     return 'That email or password is incorrect. Check them and try again, or reset your password.';
   }
   if (lower.includes('user already registered') || lower.includes('user already exists')) {
-    return 'An account already exists for this email. Try signing in instead.';
+    return 'Check your email for next steps, or try signing in or resetting your password.';
   }
   if (lower.includes('provider') && (lower.includes('not enabled') || lower.includes('unsupported'))) {
-    return 'This sign-in method is not set up yet. The provider still needs to be enabled in the Supabase dashboard (see SETUP.md).';
+    return 'This sign-in method is temporarily unavailable. Please try again later.';
+  }
+  if (lower.includes('rate') || lower.includes('too many')) {
+    return 'Too many requests. Please wait before trying again.';
   }
   if (lower.includes('expired') || lower.includes('link is invalid')) {
     return 'That link has expired or is no longer valid. Request a new one.';
@@ -46,51 +52,80 @@ export function friendlyError(error: unknown): string | null {
   if (lower.includes('network') || lower.includes('failed to fetch') || lower.includes('fetch failed')) {
     return 'Could not reach the sign-in service. Check your connection and try again.';
   }
-  return messageOf(error);
+  return 'Unable to complete sign-in. Please try again.';
 }
 
 function notConfigured<T>(): AuthResult<T> {
   return {
     data: null,
-    error: 'Sign-in is not set up yet — the Supabase project has not been created. See SETUP.md in the repository.',
+    error: 'Sign-in is not set up yet — please try again later.',
   };
+}
+
+// An already-registered address must be indistinguishable from a new
+// registration: the caller shows the same confirmation notice either way,
+// so the sign-up screen cannot be used to probe which addresses have
+// accounts (see issue #17).
+function isAlreadyRegistered(error: unknown): boolean {
+  const lower = messageOf(error).toLowerCase();
+  return lower.includes('user already registered') || lower.includes('user already exists');
 }
 
 export async function signUp(email: string, password: string): Promise<AuthResult<SessionInfo>> {
   if (!isSupabaseConfigured) return notConfigured();
-  const { data, error } = await supabase.auth.signUp({
-    email: email.trim(),
-    password,
-    options: { emailRedirectTo: Linking.createURL('/profile') },
-  });
-  if (error) return { data: null, error: friendlyError(error) };
-  return { data: { user: data.user, session: data.session }, error: null };
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { emailRedirectTo: Linking.createURL('/profile') },
+    });
+    if (error) {
+      if (isAlreadyRegistered(error)) return { data: { user: null, session: null }, error: null };
+      return { data: null, error: friendlyError(error) };
+    }
+    return { data: { user: data.user, session: data.session }, error: null };
+  } catch (error) {
+    if (isAlreadyRegistered(error)) return { data: { user: null, session: null }, error: null };
+    return { data: null, error: friendlyError(error) };
+  }
 }
 
 export async function signIn(email: string, password: string): Promise<AuthResult<SessionInfo>> {
   if (!isSupabaseConfigured) return notConfigured();
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: email.trim(),
-    password,
-  });
-  if (error) return { data: null, error: friendlyError(error) };
-  return { data: { user: data.user, session: data.session }, error: null };
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) return { data: null, error: friendlyError(error) };
+    return { data: { user: data.user, session: data.session }, error: null };
+  } catch (error) {
+    return { data: null, error: friendlyError(error) };
+  }
 }
 
-export async function signOut(): Promise<void> {
-  await supabase.auth.signOut();
+export async function signOut(): Promise<AuthResult<null>> {
+  try {
+    const { error } = await supabase.auth.signOut();
+    return { data: null, error: friendlyError(error) };
+  } catch (error) {
+    return { data: null, error: friendlyError(error) };
+  }
 }
 
-// Sends a password-reset link. Supabase answers the same way whether or
-// not an account exists for the address, so this never reveals whether
-// an account exists (FR-12, AT-08).
+// Use the provider's recovery endpoint without looking up account existence.
+// Live expiry, rate-limit and provider-only behaviour remain integration gates.
 export async function resetPassword(email: string): Promise<AuthResult<null>> {
   if (!isSupabaseConfigured) return notConfigured();
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: Linking.createURL('/reset-password'),
-  });
-  if (error) return { data: null, error: friendlyError(error) };
-  return { data: null, error: null };
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: Linking.createURL('/reset-password'),
+    });
+    if (error) return { data: null, error: friendlyError(error) };
+    return { data: null, error: null };
+  } catch (error) {
+    return { data: null, error: friendlyError(error) };
+  }
 }
 
 // Forgot username (FR-12): the username is the sign-in email, so there
@@ -103,19 +138,39 @@ export async function sendUsernameRecovery(email: string): Promise<AuthResult<nu
   return resetPassword(email);
 }
 
+// Facebook is deliberately unavailable while the owner has it on hold.
 export async function signInWithProvider(provider: 'google' | 'facebook'): Promise<AuthResult<null>> {
+  if (provider === 'facebook') return { data: null, error: 'Facebook sign-in is currently on hold.' };
   if (!isSupabaseConfigured) return notConfigured();
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider,
-    options: { redirectTo: Linking.createURL('/profile') },
-  });
-  if (error) return { data: null, error: friendlyError(error) };
-  return { data: null, error: null };
+  try {
+    const redirectTo = Linking.createURL('/profile');
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo, skipBrowserRedirect: Platform.OS !== 'web' },
+    });
+    if (error) return { data: null, error: friendlyError(error) };
+    if (Platform.OS !== 'web') {
+      if (!data.url) return { data: null, error: 'Could not start Google sign-in. Please try again.' };
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (result.type !== 'success') return { data: null, error: 'Sign-in was cancelled. You can try again.' };
+      const callback = await completeNativeAuth(result.url);
+      if (callback.error || !callback.handled) {
+        return { data: null, error: callback.error ?? 'The sign-in response was incomplete. Please try again.' };
+      }
+    }
+    return { data: null, error: null };
+  } catch (error) {
+    return { data: null, error: friendlyError(error) };
+  }
 }
 
 export async function updatePassword(newPassword: string): Promise<AuthResult<User>> {
   if (!isSupabaseConfigured) return notConfigured();
-  const { data, error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) return { data: null, error: friendlyError(error) };
-  return { data: data.user, error: null };
+  try {
+    const { data, error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) return { data: null, error: friendlyError(error) };
+    return { data: data.user, error: null };
+  } catch (error) {
+    return { data: null, error: friendlyError(error) };
+  }
 }

@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from '../src/lib/AuthContext';
 import { Loading } from '../src/components/ui';
 
 // Screens that are reachable without being signed in.
-const AUTH_SCREENS = ['sign-in', 'sign-up', 'forgot-password', 'forgot-username'];
+const AUTH_SCREENS = ['sign-in', 'sign-up', 'forgot-password', 'forgot-username', 'reset-password'];
 
 function RootLayoutNav() {
   const { session, loading, passwordRecovery } = useAuth();

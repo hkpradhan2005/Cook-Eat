@@ -17,7 +17,9 @@ export const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? ''
 export const isSupabaseConfigured =
   SUPABASE_URL.length > 0 &&
   SUPABASE_ANON_KEY.length > 0 &&
-  !SUPABASE_URL.includes('placeholder');
+  !SUPABASE_URL.includes('placeholder') &&
+  !SUPABASE_URL.includes('your-project-ref') &&
+  !SUPABASE_ANON_KEY.includes('your-anon-key');
 
 export const supabase: SupabaseClient = createClient(
   isSupabaseConfigured ? SUPABASE_URL : 'https://placeholder.supabase.co',
@@ -29,7 +31,12 @@ export const supabase: SupabaseClient = createClient(
       storage: Platform.OS === 'web' ? undefined : AsyncStorage,
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: true,
+      detectSessionInUrl: Platform.OS === 'web',
+      // The native callback handler (src/lib/auth-links.ts) consumes
+      // implicit-flow fragment tokens only; it has no ?code= handling.
+      // Pin the flow so a future supabase-js default change cannot
+      // silently break native sign-in (see issue #18).
+      flowType: 'implicit',
     },
   },
 );

@@ -36,7 +36,7 @@ export default function SignIn() {
       {!isSupabaseConfigured ? (
         <Notice
           kind="info"
-          message="Sign-in is not set up yet — the Supabase project has not been created. See SETUP.md in the repository."
+          message="Sign-in is not set up yet — please try again later."
         />
       ) : null}
       <Notice kind="error" message={error} />
